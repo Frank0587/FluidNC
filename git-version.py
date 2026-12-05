@@ -14,6 +14,12 @@ if gitFail:
     rev = " (noGit)"
     url = " (noGit)"
 else:
+    branchname = (
+        subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"])
+        .strip()
+        .decode("utf-8")
+    )
+
     try:
         tag = (
             subprocess.check_output(["git", "describe", "--tags", "--abbrev=0"], stderr=subprocess.DEVNULL)
@@ -36,11 +42,6 @@ else:
         subprocess.check_call(["git", "describe", "--tags", "--exact"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         rev = dirty
     except:
-        branchname = (
-            subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"])
-            .strip()
-            .decode("utf-8")
-        )
         revision = (
             subprocess.check_output(["git", "rev-parse", "--short", "HEAD"])
             .strip()
@@ -49,12 +50,19 @@ else:
         rev = " (%s-%s%s)" % (branchname, revision, dirty)
 
     try:
+        remote = subprocess.check_output(
+            ["git", "config", "--get", "branch.%s.remote" % branchname], stderr=subprocess.DEVNULL
+        ).strip().decode("utf-8")
+    except subprocess.CalledProcessError:
+        remote = "origin"
+
+    try:
         url = (
-            subprocess.check_output(["git", "config", "--get", "remote.origin.url"])
+            subprocess.check_output(["git", "remote", "get-url", remote], stderr=subprocess.DEVNULL)
             .strip()
             .decode("utf-8")
         )
-    except:
+    except subprocess.CalledProcessError:
         url = "None"
 
 grbl_version = tag.replace('v','').rpartition('.')[0]
