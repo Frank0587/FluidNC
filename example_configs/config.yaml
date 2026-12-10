@@ -181,16 +181,20 @@ macros:
 
 
 PWM:
-  pwm_hz: 2500
+  pwm_hz: 5000
   # on EXP1 IO15 connector.
   # note IO15 will give some short pulses on boot, which may activate spindle
   # use IO17 on EXP1 to avoid
   output_pin: gpio.17:high
+  enable_pin: NO_PIN
+  direction_pin: NO_PIN
   s0_with_disable: true
+  disable_with_s0: true
+  off_on_alarm: true
   tool_num: 0
-  spinup_ms: 2000
-  spindown_ms: 2000
-  speed_map: 0=0.000% 1000=100.000%
+  spinup_ms: 0
+  spindown_ms: 0
+  speed_map: 0=0.000% 2400=100.000%
 
  
 
