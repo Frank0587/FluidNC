@@ -1,0 +1,7 @@
+{
+  "name": "INA226 Monitor",
+  "description": "Live Strom- und Spannungsanzeige des INA226.",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "layout": "default"
+}
