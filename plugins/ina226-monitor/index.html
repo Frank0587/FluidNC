@@ -157,6 +157,7 @@
   </main>
 
   <script>
+    const QUERY_INTERVAL_MS = 1000;
     const STALE_AFTER_MS = 3500;
     const startedAt = Date.now();
     const pending = new Map();
@@ -170,10 +171,11 @@
     };
 
     let requestId = 0;
-    let controllerState = 'Unknown';
     let measurement = null;
+    let sensorUnavailable = false;
+    let lastResponseAt = 0;
     let lastMeasurementAt = 0;
-    let apiError = '';
+    let queryError = '';
 
     function call(method, params = {}) {
       return new Promise((resolve, reject) => {
@@ -196,15 +198,13 @@
     }
 
     function render() {
-      const connected = controllerState !== 'Unknown';
       const now = Date.now();
+      const connected = lastResponseAt > 0 && now - lastResponseAt <= STALE_AFTER_MS;
       const age = now - (lastMeasurementAt || startedAt);
       const fresh = measurement !== null && age <= STALE_AFTER_MS;
 
-      ui.connection.textContent = apiError
-        ? 'FigUI-Fehler'
-        : connected ? `Verbunden · ${controllerState}` : 'Controller nicht verbunden';
-      ui.connection.dataset.connected = String(connected && !apiError);
+      ui.connection.textContent = queryError ? 'Abfragefehler' : connected ? 'Verbunden' : 'Nicht verbunden';
+      ui.connection.dataset.connected = String(connected && !queryError);
 
       if (measurement) {
         ui.current.textContent = formatValue(measurement.current);
@@ -217,10 +217,12 @@
       }
 
       ui.readings.classList.toggle('stale', !fresh);
-      if (apiError) {
-        ui.freshness.textContent = apiError;
+      if (queryError) {
+        ui.freshness.textContent = `Abfrage fehlgeschlagen: ${queryError}`;
       } else if (!connected) {
-        ui.freshness.textContent = 'Warte auf eine FigUI-Verbindung.';
+        ui.freshness.textContent = 'Warte auf eine Controller-Verbindung.';
+      } else if (sensorUnavailable) {
+        ui.freshness.textContent = 'INA226 ist nicht verfügbar.';
       } else if (!measurement) {
         ui.freshness.textContent = age > STALE_AFTER_MS
           ? 'Keine INA226-Messdaten empfangen.'
@@ -230,20 +232,6 @@
       } else {
         ui.freshness.textContent = 'Messwerte aktuell';
       }
-    }
-
-    function handleLine(data) {
-      const line = String(data ?? '').trim();
-      const match = line.match(/\[MSG:HotWire:\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V\]/i);
-      if (!match) return;
-
-      const current = Number(match[1].replace(',', '.'));
-      const voltage = Number(match[2].replace(',', '.'));
-      if (!Number.isFinite(current) || !Number.isFinite(voltage)) return;
-
-      measurement = { current, voltage };
-      lastMeasurementAt = Date.now();
-      render();
     }
 
     window.addEventListener('message', event => {
@@ -256,30 +244,41 @@
         pending.delete(message.id);
         clearTimeout(request.timer);
         message.error ? request.reject(new Error(message.error)) : request.resolve(message.result);
-      } else if (message?.type === 'fluid-event' && message.event === 'line') {
-        handleLine(message.data);
-      } else if (message?.type === 'fluid-event' && message.event === 'status') {
-        controllerState = String(message.data?.state ?? 'Unknown');
-        render();
       }
     });
 
-    async function initialize() {
+    async function queryMeasurement() {
       try {
-        await Promise.all([
-          call('subscribe', { event: 'line' }),
-          call('subscribe', { event: 'status' }),
-        ]);
-        const status = await call('getStatus');
-        controllerState = String(status?.state ?? 'Unknown');
+        const response = String(await call('sendQuery', { command: '$INA226' }));
+        lastResponseAt = Date.now();
+        const match = response.match(/\[MSG:HotWire:\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V\]/i);
+        if (match) {
+          const current = Number(match[1].replace(',', '.'));
+          const voltage = Number(match[2].replace(',', '.'));
+          if (!Number.isFinite(current) || !Number.isFinite(voltage)) {
+            throw new Error('Ungültige INA226-Messwerte.');
+          }
+          measurement = { current, voltage };
+          lastMeasurementAt = lastResponseAt;
+          sensorUnavailable = false;
+        } else if (/INA226:\s*unavailable/i.test(response)) {
+          measurement = null;
+          lastMeasurementAt = 0;
+          sensorUnavailable = true;
+        } else {
+          throw new Error('Unerwartete Antwort von $INA226.');
+        }
+        queryError = '';
       } catch (error) {
-        apiError = error.message || 'FigUI-Verbindung fehlgeschlagen.';
+        queryError = error.message || 'Verbindung fehlgeschlagen.';
+      } finally {
+        render();
+        setTimeout(queryMeasurement, QUERY_INTERVAL_MS);
       }
-      render();
     }
 
     setInterval(render, 500);
-    initialize();
+    queryMeasurement();
   </script>
 </body>
 </html>
