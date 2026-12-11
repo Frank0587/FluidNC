@@ -355,6 +355,25 @@ i2cN:
     description: |
       I2C bus clock frequency, in Hz (100000 = standard-mode I2C, 100kHz).
 
+ina226:
+  shunt_ohms:
+    type: float
+    min: 1.0e-06
+    max: 1.0
+    default: '0.002'
+    tuning: per-machine
+    description: |
+      Resistance of the INA226 current-sense shunt, in ohms.
+
+  max_current_amps:
+    type: float
+    min: 0.001
+    max: 1000.0
+    default: '15.0'
+    tuning: per-machine
+    description: |
+      Maximum expected current used to calculate the current scale and INA226 calibration register.
+
 i2so:
   bck_pin:
     type: pin

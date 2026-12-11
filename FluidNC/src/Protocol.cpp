@@ -487,6 +487,11 @@ void protocol_main_loop() {
         if (should_exit()) {
             break;
         }
+#if MAX_N_I2C
+        if (config->_ina226) {
+            config->_ina226->poll();
+        }
+#endif
         // A line collected by the polling task.  xQueueReceive supplies the
         // barrier that makes item.line fully visible here.
         LineItem item;

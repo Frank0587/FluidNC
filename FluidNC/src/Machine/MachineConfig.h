@@ -34,6 +34,7 @@
 #include "SPIBus.h"
 #include "I2CBus.h"
 #include "I2SOBus.h"
+#include "HotWireMonitor.h"
 #include "UserOutputs.h"
 #include "UserInputs.h"
 #include "Macros.h"
@@ -94,6 +95,7 @@ namespace Machine {
         SPIBus*     _spi        = nullptr;
 #if MAX_N_I2C
         I2CBus* _i2c[MAX_N_I2C] = { nullptr };
+        FluidNC::HotWireMonitor* _ina226 = nullptr;
 #endif
 #if MAX_N_I2SO
         I2SOBus* _i2so = nullptr;

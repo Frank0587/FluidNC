@@ -36,6 +36,7 @@ SECTIONS = [
     ("parking", [("Parking.cpp", "Parking")], None),
     ("spi", [("Machine/SPIBus.cpp", "SPIBus")], None),
     ("i2cN", [("Machine/I2CBus.cpp", "I2CBus")], None),
+    ("ina226", [("HotWireMonitor.cpp", "HotWireMonitor")], None),
     ("i2so", [("Machine/I2SOBus.cpp", "I2SOBus")], None),
     ("sdcard", [("SDCard.h", "SDCard")], None),
     ("user_outputs", [("Machine/UserOutputs.cpp", "UserOutputs")], None),
