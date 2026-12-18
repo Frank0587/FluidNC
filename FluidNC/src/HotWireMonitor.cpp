@@ -12,6 +12,7 @@ namespace FluidNC {
         constexpr uint8_t  INA226_REG_BUS_VOLTAGE = 0x02;
         constexpr uint8_t  INA226_REG_CURRENT    = 0x04;
         constexpr uint8_t  INA226_REG_CALIBRATION = 0x05;
+        constexpr uint16_t INA226_CONFIG_VALUE   = 0x45BF;  // 16 samples, 4.156-ms bus and 8.244-ms shunt conversions (~198 ms)
         constexpr uint32_t INA226_POLL_INTERVAL_MS = 1000;
 
         uint16_t calculate_calibration(float shunt_ohms, float max_current_amps, float& current_lsb) {
@@ -81,7 +82,7 @@ namespace FluidNC {
             log_warn("HotWireMonitor: INA226 calibration settings exceed sensor range");
             return;
         }
-        if (!write_register(INA226_REG_CONFIG, 0x4127)) {
+        if (!write_register(INA226_REG_CONFIG, INA226_CONFIG_VALUE)) {
             log_warn("HotWireMonitor: INA226 configuration write failed");
             return;
         }
