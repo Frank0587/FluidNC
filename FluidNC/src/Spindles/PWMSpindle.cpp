@@ -90,6 +90,22 @@ namespace Spindles {
         );
     }
 
+    float PWM::get_current_pwm_fraction() {
+        uint32_t max_duty = _output_pin.maxDuty();
+        if (max_duty == 0) {
+            return 0.0f;
+        }
+
+        float fraction = static_cast<float>(_current_pwm_duty) / static_cast<float>(max_duty);
+        if (fraction < 0.0f) {
+            return 0.0f;
+        }
+        if (fraction > 1.0f) {
+            return 1.0f;
+        }
+        return fraction;
+    }
+
     void IRAM_ATTR PWM::set_output(uint32_t duty) {
         // to prevent excessive calls to pwmSetDuty, make sure duty has changed
         if (duty == _current_pwm_duty) {

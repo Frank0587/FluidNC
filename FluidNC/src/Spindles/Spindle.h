@@ -48,6 +48,7 @@ namespace Spindles {
         uint32_t offSpeed() { return _speeds[0].offset; }
         uint32_t maxSpeed();
         uint32_t mapSpeed(SpindleState state, SpindleSpeed speed);
+        virtual float get_current_pwm_fraction() { return 0.0f; }
         void     setupSpeeds(uint32_t max_dev_speed);
         void     shelfSpeeds(SpindleSpeed min, SpindleSpeed max);
         void     linearSpeeds(SpindleSpeed maxSpeed, float maxPercent);

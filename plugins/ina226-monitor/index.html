@@ -57,7 +57,7 @@
 
     .readings {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -120,6 +120,10 @@
         padding: 12px;
       }
 
+      .readings {
+        grid-template-columns: 1fr;
+      }
+
       .reading {
         padding: 12px;
       }
@@ -135,17 +139,24 @@
 
     <section class="readings" id="readings" aria-label="INA226-Messwerte">
       <div class="reading">
+        <span class="label">Eingangsspannung</span>
+        <div class="value-row">
+          <strong class="value" id="voltage">—</strong>
+          <span class="unit">V</span>
+        </div>
+      </div>
+      <div class="reading">
+        <span class="label">Ausgangsspannung</span>
+        <div class="value-row">
+          <strong class="value" id="outputVoltage">—</strong>
+          <span class="unit">V</span>
+        </div>
+      </div>
+      <div class="reading">
         <span class="label">Strom</span>
         <div class="value-row">
           <strong class="value" id="current">—</strong>
           <span class="unit">A</span>
-        </div>
-      </div>
-      <div class="reading">
-        <span class="label">Spannung</span>
-        <div class="value-row">
-          <strong class="value" id="voltage">—</strong>
-          <span class="unit">V</span>
         </div>
       </div>
     </section>
@@ -168,6 +179,7 @@
       readings: document.getElementById('readings'),
       updated: document.getElementById('updated'),
       voltage: document.getElementById('voltage'),
+      outputVoltage: document.getElementById('outputVoltage'),
     };
 
     let requestId = 0;
@@ -209,10 +221,14 @@
       if (measurement) {
         ui.current.textContent = formatValue(measurement.current);
         ui.voltage.textContent = formatValue(measurement.voltage);
+        ui.outputVoltage.textContent = measurement.outputVoltage === null
+          ? '—'
+          : formatValue(measurement.outputVoltage);
         ui.updated.textContent = `Aktualisiert ${new Date(lastMeasurementAt).toLocaleTimeString('de-DE')}`;
       } else {
         ui.current.textContent = '—';
         ui.voltage.textContent = '—';
+        ui.outputVoltage.textContent = '—';
         ui.updated.textContent = '';
       }
 
@@ -251,14 +267,15 @@
       try {
         const response = String(await call('sendQuery', { command: '$INA226' }));
         lastResponseAt = Date.now();
-        const match = response.match(/\[MSG:HotWire:\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V\]/i);
+        const match = response.match(/\[MSG:HotWire:\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V(?:\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V(?:\s*out)?)?\s*\]/i);
         if (match) {
           const current = Number(match[1].replace(',', '.'));
           const voltage = Number(match[2].replace(',', '.'));
-          if (!Number.isFinite(current) || !Number.isFinite(voltage)) {
+          const outputVoltage = match[3] === undefined ? null : Number(match[3].replace(',', '.'));
+          if (!Number.isFinite(current) || !Number.isFinite(voltage) || (outputVoltage !== null && !Number.isFinite(outputVoltage))) {
             throw new Error('Ungültige INA226-Messwerte.');
           }
-          measurement = { current, voltage };
+          measurement = { current, voltage, outputVoltage };
           lastMeasurementAt = lastResponseAt;
           sensorUnavailable = false;
         } else if (/INA226:\s*unavailable/i.test(response)) {

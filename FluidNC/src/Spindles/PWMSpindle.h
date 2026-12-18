@@ -31,6 +31,7 @@ namespace Spindles {
         IsrSpeedFn isr_speed_fn() override;
         void setState(SpindleState state, SpindleSpeed speed) override;
         void config_message() override;
+        float get_current_pwm_fraction() override;
         // Configuration handlers:
         void validate() override { Spindle::validate(); }
 

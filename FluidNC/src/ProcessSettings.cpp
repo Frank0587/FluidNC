@@ -1077,8 +1077,16 @@ static Error report_ina226(const char*, AuthenticationLevel, Channel& out) {
         return Error::Ok;
     }
 
-    char response[96];
-    std::snprintf(response, sizeof(response), "[MSG:HotWire: %.2f A | %.2f V]", current, bus_voltage);
+    float pwm_fraction = spindle ? spindle->get_current_pwm_fraction() : 0.0f;
+    float output_voltage = bus_voltage * pwm_fraction;
+
+    char response[128];
+    std::snprintf(response,
+                  sizeof(response),
+                  "[MSG:HotWire: %.2f A | %.2f V | %.2f V out]",
+                  current,
+                  bus_voltage,
+                  output_voltage);
     log_string(out, response);
     return Error::Ok;
 }
