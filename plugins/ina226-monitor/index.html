@@ -154,9 +154,16 @@
         </div>
       </div>
       <div class="reading">
-        <span class="label">Strom</span>
+        <span class="label">Strom (Mittelwert)</span>
         <div class="value-row">
           <strong class="value" id="current">—</strong>
+          <span class="unit">A</span>
+        </div>
+      </div>
+      <div class="reading">
+        <span class="label">Effektivstrom</span>
+        <div class="value-row">
+          <strong class="value" id="effectiveCurrent">—</strong>
           <span class="unit">A</span>
         </div>
       </div>
@@ -176,6 +183,7 @@
     const ui = {
       connection: document.getElementById('connection'),
       current: document.getElementById('current'),
+      effectiveCurrent: document.getElementById('effectiveCurrent'),
       freshness: document.getElementById('freshness'),
       readings: document.getElementById('readings'),
       updated: document.getElementById('updated'),
@@ -221,6 +229,9 @@
 
       if (measurement) {
         ui.current.textContent = formatValue(measurement.current);
+        ui.effectiveCurrent.textContent = measurement.effectiveCurrent === null
+          ? '—'
+          : formatValue(measurement.effectiveCurrent);
         ui.voltage.textContent = formatValue(measurement.voltage);
         ui.outputVoltage.textContent = measurement.outputVoltage === null
           ? '—'
@@ -228,6 +239,7 @@
         ui.updated.textContent = `Aktualisiert ${new Date(lastMeasurementAt).toLocaleTimeString('de-DE')}`;
       } else {
         ui.current.textContent = '—';
+        ui.effectiveCurrent.textContent = '—';
         ui.voltage.textContent = '—';
         ui.outputVoltage.textContent = '—';
         ui.updated.textContent = '';
@@ -268,15 +280,17 @@
       try {
         const response = String(await call('sendQuery', { command: '$INA226' }));
         lastResponseAt = Date.now();
-        const match = response.match(/\[MSG:HotWire:\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V(?:\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V(?:\s*out)?)?\s*\]/i);
+        const match = response.match(/\[MSG:HotWire:\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V\s*in\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V\s*out\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*avg\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*eff\s*\]/i);
         if (match) {
-          const current = Number(match[1].replace(',', '.'));
-          const voltage = Number(match[2].replace(',', '.'));
-          const outputVoltage = match[3] === undefined ? null : Number(match[3].replace(',', '.'));
-          if (!Number.isFinite(current) || !Number.isFinite(voltage) || (outputVoltage !== null && !Number.isFinite(outputVoltage))) {
+          const voltage = Number(match[1].replace(',', '.'));
+          const outputVoltage = match[2] === undefined ? null : Number(match[2].replace(',', '.'));
+          const current = Number(match[3].replace(',', '.'));
+          const effectiveCurrent = match[4] === undefined ? null : Number(match[4].replace(',', '.'));
+          if (!Number.isFinite(current) || (effectiveCurrent !== null && !Number.isFinite(effectiveCurrent)) ||
+              !Number.isFinite(voltage) || (outputVoltage !== null && !Number.isFinite(outputVoltage))) {
             throw new Error('Ungültige INA226-Messwerte.');
           }
-          measurement = { current, voltage, outputVoltage };
+          measurement = { voltage, outputVoltage, current, effectiveCurrent };
           lastMeasurementAt = lastResponseAt;
           sensorUnavailable = false;
         } else if (/INA226:\s*unavailable/i.test(response)) {
