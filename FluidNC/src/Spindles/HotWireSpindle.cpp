@@ -125,6 +125,8 @@ namespace Spindles {
             }
         }
 
+        // if all working, but no Powersupply (e.g. by USB), assume normal voltage to test output
+        if (bus_voltage < 0.3f) bus_voltage = DEFAULT_POWER_VOLTAGE;
 
         switch (_control_mode) {
             case control_VoltageSet: {

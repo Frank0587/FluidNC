@@ -1080,7 +1080,7 @@ static Error report_ina226(const char*, AuthenticationLevel, Channel& out) {
 
     float pwm_fraction = spindle ? spindle->get_current_pwm_fraction() : 0.0f;
     float effective_current = pwm_fraction > 0.0f ? current / std::sqrt(pwm_fraction) : 0.0f;
-    float output_voltage = bus_voltage * pwm_fraction;
+    float output_voltage = (bus_voltage < 0.3f ? -24.0f : bus_voltage) * pwm_fraction;  // without Input, show Voltage like normal but neg
 
     char response[128];
     std::snprintf(response,
