@@ -28,6 +28,12 @@ namespace Spindles {
             // @default_note S1000 maps to ina226.max_current_amps; applied only when speed_map is unset
             PWM::group(handler);
 
+            // @config max_output_voltage
+            // @default 12.0
+            // @tuning per-machine
+            // Maximum hot-wire output voltage, estimated from INA226 bus voltage and PWM duty.
+            handler.item("max_output_voltage", _max_output_voltage, 0.0f, 36.0f);
+
             // @config current_kp
             // @default 10.0
             // @tuning per-machine
@@ -44,6 +50,7 @@ namespace Spindles {
     protected:
         float                 _current_kp = 10.0f;
         float                 _current_ki = 2.0f;
+        float                 _max_output_voltage = 12.0f;
         float                 _integral   = 0.0f;
         float                 _max_current_ma = 0.0f;
         uint32_t              _last_update_ms = 0;

@@ -204,10 +204,12 @@ HotWire:
   tool_num: 0
   spinup_ms: 0
   spindown_ms: 0
-# S-Wert als Strom-Sollwert in mA bei max_current_amps: 6.0
-  speed_map: 0=0.000% 3000=50.000%
+  # Ohne speed_map entspricht S1000 dem ina226.max_current_amps (6 A).
+  #speed_map: 0=0.000% 3000=50.000%
+  max_output_voltage: 12.0
   current_kp: 10.0
-  current_ki: 2.0
+  # Approx. 5 s settling with the assumed 24 V supply and 20 ohm hot wire.
+  current_ki: 60.0
 
 start:
   must_home: false

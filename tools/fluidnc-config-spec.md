@@ -49,7 +49,7 @@ The config file has an implicit root (there is **no** `machine:` wrapper key —
 | ATC | `atc_manual` (referenced by a spindle's `atc:` field) |
 | Provisional — **do not generate** | `extenders`, `pinextender0`… |
 
-The optional `ina226:` monitor uses the `i2c0:` bus; configure `i2c0:` whenever `ina226:` is present. `HotWire` uses this monitor to regulate heater current. With the default speed map, `S0`–`S1000` maps linearly from 0 A to `ina226.max_current_amps`; FluidNC converts that target to mA for its current controller. FigUI reads `max_current_amps` from the controller config and uses the same scale for its ampere display and controls.
+The optional `ina226:` monitor uses the `i2c0:` bus; configure `i2c0:` whenever `ina226:` is present. `HotWire` uses this monitor to regulate heater current. With the default speed map, `S0`–`S1000` maps linearly from 0 A to `ina226.max_current_amps`; FluidNC converts that target to mA for its current controller. The `HotWire.max_output_voltage` setting (default 12 V) limits PWM using the INA226 bus-voltage measurement. FigUI reads `max_current_amps` from the controller config and uses the same scale for its ampere display and controls.
 
 **Top-level scalars** (bare keys at the root, siblings of the sections): `board`, `name`, `meta`, `arc_tolerance_mm`, `junction_deviation_mm`, `verbose_errors`, `report_inches`, `enable_parking_override_control`, `use_line_numbers`, `planner_blocks`. In `config_items.yaml` these are grouped under `(top-level machine items):`.
 

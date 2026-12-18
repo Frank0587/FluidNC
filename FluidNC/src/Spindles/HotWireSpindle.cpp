@@ -65,11 +65,12 @@ namespace Spindles {
             return;
         }
 
-        speed = std::min(speed, MAX_COMMAND_S);
         uint32_t target = mapSpeed(state, speed);
         _target_current_ma.store(target);
         _enabled = state != SpindleState::Disable;
-        _integral = 0.0f;
+        if (!_enabled) {
+            _integral = 0.0f;
+        }
         _last_update_ms = millis();
 
         if (_enabled) {
@@ -121,12 +122,15 @@ namespace Spindles {
         float proportional = _current_kp * error;
         float candidate_integral = _integral + _current_ki * error * dt;
         float unconstrained = proportional + candidate_integral;
+        float max_output_percent = bus_voltage > 0.0f
+                                       ? std::min(100.0f, _max_output_voltage / bus_voltage * 100.0f)
+                                       : 0.0f;
 
-        if (!((unconstrained > 100.0f && error > 0.0f) || (unconstrained < 0.0f && error < 0.0f))) {
+        if (!((unconstrained > max_output_percent && error > 0.0f) || (unconstrained < 0.0f && error < 0.0f))) {
             _integral = candidate_integral;
         }
 
-        float output_percent = std::clamp(proportional + _integral, 0.0f, 100.0f);
+        float output_percent = std::clamp(proportional + _integral, 0.0f, max_output_percent);
         uint32_t duty = static_cast<uint32_t>(output_percent * _output_pin.maxDuty() / 100.0f + 0.5f);
         set_output(duty);
     }
