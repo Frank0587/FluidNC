@@ -31,8 +31,8 @@ namespace Spindles {
             // @config control_mode
             // @default 0
             // @tuning per-machine
-            // Processvariable for PWM controller (0: Voltage; 1: Iavg; 2: Ieff).
-            handler.item("control_mode", _control_mode, 0, 2);
+            // Processvariable for PWM controller (0: Voltage; 1: Iavg; 2: Ieff; 3: Ieff2; ...).
+            handler.item("control_mode", _control_mode, 0, 5);
 
             // @config max_output_voltage
             // @default 12.0
@@ -65,11 +65,14 @@ namespace Spindles {
         bool                     _ready = false;
         bool                     _enabled = false;
         bool                     _sensor_fault = false;
-        uint8_t                  _control_mode = 0;  // 0: Voltage; 1: Iavg; 2: Ieff
+        uint8_t                  _control_mode = 0;  // 0: Voltage; 1: Iavg; 2: Ieff; 3: Ieff2; ...
         enum {
             control_VoltageSet = 0,
             control_Iavg       = 1,
-            control_Ieff       = 2
+            control_Ieff       = 2,
+            control_Ieff2      = 3,
         };
+        float                   _prev1_duty = 0.0f;
+        float                   _prev2_duty = 0.0f;
     };
 }

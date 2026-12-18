@@ -204,12 +204,24 @@ HotWire:
   tool_num: 0
   spinup_ms: 0
   spindown_ms: 0
-  # Ohne speed_map ist S direkt der Stromsollwert in mA; max_current_amps begrenzt ihn.
-  #speed_map: 0=0.000% 3000=50.000%
+# als Spannungs-Steller
+#  speed_map: 0=0.000% 1200=50.000%
+# als Stromregler
+# Ohne speed_map ist S direkt der Stromsollwert in mA; max_current_amps begrenzt ihn.
+#speed_map: 0=0.000% 3000=50.000%
+
+  # 0..control_VoltageSet: set voltage by S value [mV] direct
+  # 1..control_Iavg:  average current [mA]
+  # 2..control_Ieff:  effective current [mA] (algorithm by Copilot)
+  # 3..control_Ieff2: effective current [mA] (algorithm by Google)
+  control_mode: 2
+
+# control_Ieff: 
+  current_kp: 2.0
+  current_ki: 8.0
+
+  # max output when current is controlled
   max_output_voltage: 12.0
-  current_kp: 10.0
-  # Approx. 5 s settling with the assumed 24 V supply and 20 ohm hot wire.
-  current_ki: 60.0
 
 start:
   must_home: false
