@@ -34,6 +34,7 @@
  },
  "spindle_sections": [
   "PWM",
+  "HotWire",
   "Laser",
   "10V",
   "BESC",
@@ -403,7 +404,7 @@
    "max": 1000.0,
    "default": "15.0",
    "tuning": "per-machine",
-   "description": "Maximum expected current used to calculate the current scale and INA226 calibration register.\n"
+   "description": "Maximum current at S1000 and maximum expected current for INA226 calibration.\n"
   }
  },
  "i2so": {
@@ -2237,6 +2238,113 @@
    "default": "5000",
    "tuning": "typical",
    "description": "PWM signal frequency. Resolution trades off against frequency -- 76Hz or less gets the full 20-bit duty-cycle resolution, roughly halving for every doubling of frequency above that, down to 4 levels (2 bits) at the 20MHz ceiling. Not every value in that range is a practical CNC PWM frequency, but the hardware supports the whole span, so it's left open.\n"
+  }
+ },
+ "HotWire": {
+  "tool_num": {
+   "type": "integer",
+   "min": 0,
+   "max": 99999999,
+   "default": "0",
+   "tuning": "typical",
+   "description": "Sets the tool-number range this spindle responds to for M6 Tn tool changes. With a single spindle, the value doesn't matter (conventionally 0). With multiple spindles, give each a distinct number -- ranges are implied by relative order, e.g. a relay spindle at tool_num: 0 and a laser at tool_num: 100 makes M6 T0-T99 select the relay and M6 T100+ select the laser.\n"
+  },
+  "speed_map": {
+   "type": "std::vector<Configuration::speedEntry>",
+   "default": "0=0% 1000=100%",
+   "default_note": "S1000 maps to ina226.max_current_amps; applied only when speed_map is unset",
+   "tuning": "typical",
+   "description": "Maps GCode S values to actual spindle speeds/PWM duty -- lets the S-to-speed relationship be linearized or clamped to a minimum speed. See the wiki documentation for the full syntax.  The default value is empty, which automatically creates a typical speed map for the individual spindle type.\n"
+  },
+  "off_on_alarm": {
+   "type": "boolean",
+   "default": "false",
+   "tuning": "typical",
+   "description": "Turns the spindle off whenever an alarm occurs. Worth enabling with a safety door in use, since the parking feature doesn't operate while in alarm state.\n"
+  },
+  "atc": {
+   "type": "string",
+   "default": "\"\"",
+   "default_note": "empty",
+   "tuning": "typical",
+   "description": "Names an atc_manual:/ATC section (defined elsewhere in the config) to associate with this spindle for automatic tool changes.\n"
+  },
+  "m6_macro": {
+   "type": "macro",
+   "default": "\"\"",
+   "default_note": "empty",
+   "tuning": "typical",
+   "description": "A macro (one config-file line, same syntax as macros:) to run for this spindle's M6 tool change, instead of the built-in tool-change behavior.\n"
+  },
+  "s0_with_disable": {
+   "type": "boolean",
+   "default": "false",
+   "tuning": "typical",
+   "description": "When true, an M5 (spindle off) also forces the speed signal to S0 (zero) -- by default the speed output stays at its last commanded value even during M5.\n"
+  },
+  "disable_with_s0": {
+   "type": "boolean",
+   "default": "false",
+   "tuning": "typical",
+   "description": "When true, commanding S0 (zero speed) also disables the spindle, the same as M5 -- by default, only M5 itself disables it.\n"
+  },
+  "spinup_ms": {
+   "type": "integer",
+   "min": 0,
+   "max": 60000,
+   "default": "0",
+   "tuning": "typical",
+   "description": "Time given for the spindle to reach the commanded RPM (per the speed map) before the following GCode line executes. Proportional to the RPM change -- a half-scale speed change only waits half of this value.\n"
+  },
+  "spindown_ms": {
+   "type": "integer",
+   "min": 0,
+   "max": 60000,
+   "default": "0",
+   "tuning": "typical",
+   "description": "Same as spinup_ms, but applied when the commanded RPM decreases.\n"
+  },
+  "direction_pin": {
+   "type": "pin",
+   "default": "NO_PIN",
+   "pin_attributes": "output",
+   "description": "Optional direction signal. M4 (spindle-reverse) is only accepted when a real pin is assigned here -- without one, only M3/M5 are meaningful.\n"
+  },
+  "output_pin": {
+   "type": "pin",
+   "default": "NO_PIN",
+   "pin_attributes": "pwm",
+   "description": "On/off (or PWM duty, depending on the concrete spindle type -- see that type's own @pin_attributes_for output_pin override, e.g. PWMSpindle.h) output signal. Turns off with M5.\n"
+  },
+  "enable_pin": {
+   "type": "pin",
+   "default": "NO_PIN",
+   "pin_attributes": "output",
+   "description": "Optional enable signal, separate from output_pin.\n"
+  },
+  "pwm_hz": {
+   "type": "integer",
+   "min": 1,
+   "max": 20000000,
+   "default": "5000",
+   "tuning": "typical",
+   "description": "PWM signal frequency. Resolution trades off against frequency -- 76Hz or less gets the full 20-bit duty-cycle resolution, roughly halving for every doubling of frequency above that, down to 4 levels (2 bits) at the 20MHz ceiling. Not every value in that range is a practical CNC PWM frequency, but the hardware supports the whole span, so it's left open.\n"
+  },
+  "current_kp": {
+   "type": "float",
+   "min": 0.0,
+   "max": 10000.0,
+   "default": "10.0",
+   "tuning": "per-machine",
+   "description": "Proportional gain in PWM percentage points per ampere of current error.\n"
+  },
+  "current_ki": {
+   "type": "float",
+   "min": 0.0,
+   "max": 10000.0,
+   "default": "2.0",
+   "tuning": "per-machine",
+   "description": "Integral gain in PWM percentage points per ampere-second of current error.\n"
   }
  },
  "Laser": {

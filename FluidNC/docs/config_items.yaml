@@ -372,7 +372,7 @@ ina226:
     default: '15.0'
     tuning: per-machine
     description: |
-      Maximum expected current used to calculate the current scale and INA226 calibration register.
+      Maximum current at S1000 and maximum expected current for INA226 calibration.
 
 i2so:
   bck_pin:
@@ -2417,8 +2417,8 @@ HotWire:
 
   speed_map:
     type: std::vector<Configuration::speedEntry>
-    default: '0=0% 10000=100%'
-    default_note: 'applied by PWM::init() only when speed_map is left unset'
+    default: '0=0% 1000=100%'
+    default_note: 'S1000 maps to ina226.max_current_amps; applied only when speed_map is unset'
     tuning: typical
     description: |
       Maps GCode S values to actual spindle speeds/PWM duty -- lets the S-to-speed relationship be linearized or clamped to a minimum speed. See the wiki documentation for the full syntax.  The default value is empty, which automatically creates a typical speed map for the individual spindle type.

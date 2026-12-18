@@ -34,7 +34,7 @@ namespace FluidNC {
         // @config max_current_amps
         // @default 15.0
         // @tuning per-machine
-        // Maximum expected current used to calculate the current scale and INA226 calibration register.
+        // Maximum current at S1000 and maximum expected current for INA226 calibration.
         handler.item("max_current_amps", _max_current_amps, 0.001f, 1000.0f);
     }
 

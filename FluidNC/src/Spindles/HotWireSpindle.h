@@ -24,8 +24,8 @@ namespace Spindles {
 
         void group(Configuration::HandlerBase& handler) override {
             // @default_for speed_map
-            // @default 0=0% 15000=100%
-            // @default_note derived from ina226.max_current_amps (15A by default); applied only when speed_map is unset
+            // @default 0=0% 1000=100%
+            // @default_note S1000 maps to ina226.max_current_amps; applied only when speed_map is unset
             PWM::group(handler);
 
             // @config current_kp

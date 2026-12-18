@@ -13,6 +13,7 @@
 namespace Spindles {
     namespace {
         constexpr uint32_t CURRENT_CONTROL_PERIOD_MS = 100;
+        constexpr SpindleSpeed MAX_COMMAND_S = 1000;
     }
 
     void HotWire::init() {
@@ -30,7 +31,7 @@ namespace Spindles {
         if (_monitor) {
             _max_current_ma = _monitor->max_current_amps() * 1000.0f;
             if (_speeds.empty()) {
-                linearSpeeds(static_cast<SpindleSpeed>(_max_current_ma), 100.0f);
+                linearSpeeds(MAX_COMMAND_S, 100.0f);
             }
         } else {
             _max_current_ma = 0.0f;
@@ -64,6 +65,7 @@ namespace Spindles {
             return;
         }
 
+        speed = std::min(speed, MAX_COMMAND_S);
         uint32_t target = mapSpeed(state, speed);
         _target_current_ma.store(target);
         _enabled = state != SpindleState::Disable;
