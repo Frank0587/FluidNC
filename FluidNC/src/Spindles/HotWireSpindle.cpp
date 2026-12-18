@@ -101,9 +101,9 @@ namespace Spindles {
         }
         _last_update_ms = now;
 
-        float measured_current = 0.0f;
+        float average_current = 0.0f;
         float bus_voltage = 0.0f;
-        if (!_monitor->read_measurement(measured_current, bus_voltage)) {
+        if (!_monitor->read_measurement(average_current, bus_voltage)) {
             if (!_sensor_fault) {
                 log_warn(name() << " INA226 read failed; heating disabled");
             }
@@ -114,9 +114,11 @@ namespace Spindles {
             set_enable(false);
             return;
         }
+        float pwm_fraction = spindle ? spindle->get_current_pwm_fraction() : 0.0f;
+        float effective_current = pwm_fraction > 0.0f ? average_current / std::sqrt(pwm_fraction) : 0.0f;
 
         float target_current = _target_current_ma.load(std::memory_order_relaxed) / 1000.0f;
-        float error = target_current - measured_current;
+        float error = target_current - effective_current;
         float dt = elapsed_ms / 1000.0f;
         float proportional = _current_kp * error;
         float candidate_integral = _integral + _current_ki * error * dt;
