@@ -154,6 +154,11 @@ spi:
   mosi_pin: gpio.23
   sck_pin: gpio.18
 
+i2c0:
+  sda_pin: gpio.13
+  scl_pin: gpio.14
+  frequency: 100000
+
 sdcard:
   cs_pin: gpio.5
   card_detect_pin: NO_PIN
