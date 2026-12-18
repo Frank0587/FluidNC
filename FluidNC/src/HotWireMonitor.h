@@ -11,6 +11,7 @@ namespace FluidNC {
 
         void init(Machine::I2CBus* bus);
         bool read_measurement(float& current, float& bus_voltage);
+        float max_current_amps() const { return _max_current_amps; }
 
     private:
         bool read_register(uint8_t reg, uint16_t& value);

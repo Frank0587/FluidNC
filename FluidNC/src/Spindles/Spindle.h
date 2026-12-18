@@ -62,6 +62,7 @@ namespace Spindles {
 
         // Used by Protocol.cpp to restore the state during a restart
         virtual void   setState(SpindleState state, uint32_t speed) = 0;
+        virtual void   poll() {}
         SpindleState   get_state() { return _current_state; };
         void           stop() { setState(SpindleState::Disable, 0); }
         virtual void   config_message() = 0;

@@ -485,6 +485,9 @@ void protocol_main_loop() {
     // This is also where the system idles while waiting for something to do.
     // ---------------------------------------------------------------------------------
     for (;; vTaskDelay(1)) {
+        if (spindle) {
+            spindle->poll();
+        }
         if (should_exit()) {
             break;
         }

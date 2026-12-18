@@ -142,6 +142,18 @@ SECTIONS = [
         None,
     ),
     (
+        "HotWire",
+        [
+            ("Spindles/Spindle.h", "Spindle"),
+            ("Spindles/Spindle.h", "Spindle", "groupDelaySettings"),
+            ("Spindles/OnOffSpindle.h", "OnOff", "group"),
+            ("Spindles/OnOffSpindle.h", "OnOff", "groupCommon"),
+            ("Spindles/PWMSpindle.h", "PWM"),
+            ("Spindles/HotWireSpindle.h", "HotWire"),
+        ],
+        "PWM output with INA226 current feedback and PI current control; requires an ina226: section.",
+    ),
+    (
         "Laser",
         [("Spindles/Spindle.h", "Spindle"), ("Spindles/OnOffSpindle.h", "OnOff", "groupCommon"), ("Spindles/LaserSpindle.h", "Laser")],
         "Skips direction_pin (Laser calls OnOff::groupCommon() directly, not OnOff::group()) and never calls "

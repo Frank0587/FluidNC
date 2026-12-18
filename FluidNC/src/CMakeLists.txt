@@ -50,6 +50,7 @@ idf_component_register(SRCS BTConfig.cpp
 							UartChannel.cpp
 							UTF8.cpp
 							xmodem.cpp
+							HotWireMonitor.cpp
 							Configuration/AfterParse.cpp
 							Configuration/Completer.cpp
 							Configuration/GCodeParam.cpp
@@ -121,6 +122,7 @@ idf_component_register(SRCS BTConfig.cpp
 							Spindles/BESCSpindle.cpp
 							Spindles/DacSpindle.cpp
 							Spindles/HBridgeSpindle.cpp
+							Spindles/HotWireSpindle.cpp
 							Spindles/LaserSpindle.cpp
 							Spindles/NullSpindle.cpp
 							Spindles/OnOffSpindle.cpp

@@ -190,7 +190,7 @@ macros:
   macro3:
 
 
-PWM:
+HotWire:
   pwm_hz: 5000
   # on EXP1 IO15 connector.
   # note IO15 will give some short pulses on boot, which may activate spindle
@@ -204,8 +204,10 @@ PWM:
   tool_num: 0
   spinup_ms: 0
   spindown_ms: 0
-# als Spannungs-Steller
-  speed_map: 0=0.000% 1200=50.000%
+# S-Wert als Strom-Sollwert in mA bei max_current_amps: 6.0
+  speed_map: 0=0.000% 3000=50.000%
+  current_kp: 10.0
+  current_ki: 2.0
 
 start:
   must_home: false
