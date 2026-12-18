@@ -88,9 +88,9 @@ axes:
       hard_limits: false
       pulloff_mm: 1.000
       stepstick:
-        step_pin: I2SO.7
-        direction_pin: "i2so.8:low"
-        disable_pin: I2SO.6
+        step_pin: i2so.10
+        direction_pin: "i2so.11:low"
+        disable_pin: i2so.9
 
   a:
     #E0
@@ -114,9 +114,9 @@ axes:
       hard_limits: false
       pulloff_mm: 2.000
       stepstick:
-        step_pin: I2SO.10
-        direction_pin: I2SO.11:low
-        disable_pin: I2SO.9
+        step_pin: i2so.13
+        direction_pin: "i2so.14:low"
+        disable_pin: i2so.12
 
 #  b:
 #    # E1
