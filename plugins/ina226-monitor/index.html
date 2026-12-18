@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INA226 Monitor</title>
+  <style>
+    :root {
+      color-scheme: var(--plugin-color-scheme, dark);
+      font: 15px/1.45 ui-sans-serif, system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      background: var(--bg, #0c1018);
+      color: var(--text-primary, #e2e6f4);
+    }
+
+    main {
+      width: min(100%, 520px);
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    header,
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    #connection {
+      color: var(--text-muted, #8b93a7);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    #connection[data-connected="true"] {
+      color: var(--ok, #61bd75);
+    }
+
+    #connection[data-connected="false"] {
+      color: var(--warn, #f59e0b);
+    }
+
+    .readings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .reading {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--border, #2a3142);
+      border-radius: 12px;
+      background: var(--surface, #121722);
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text-muted, #8b93a7);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .value {
+      overflow: hidden;
+      font-size: clamp(28px, 8vw, 42px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .unit {
+      color: var(--text-muted, #8b93a7);
+      font-size: 15px;
+    }
+
+    .status-row {
+      color: var(--text-muted, #8b93a7);
+      font-size: 12px;
+    }
+
+    #freshness {
+      min-height: 1.4em;
+    }
+
+    #updated {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stale .value {
+      color: var(--text-muted, #8b93a7);
+    }
+
+    @media (max-width: 360px) {
+      body {
+        padding: 12px;
+      }
+
+      .reading {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>INA226</h1>
+      <span id="connection" role="status">Verbinde …</span>
+    </header>
+
+    <section class="readings" id="readings" aria-label="INA226-Messwerte">
+      <div class="reading">
+        <span class="label">Strom</span>
+        <div class="value-row">
+          <strong class="value" id="current">—</strong>
+          <span class="unit">A</span>
+        </div>
+      </div>
+      <div class="reading">
+        <span class="label">Spannung</span>
+        <div class="value-row">
+          <strong class="value" id="voltage">—</strong>
+          <span class="unit">V</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="status-row">
+      <span id="freshness" aria-live="polite">Warte auf Messwerte …</span>
+      <span id="updated"></span>
+    </div>
+  </main>
+
+  <script>
+    const STALE_AFTER_MS = 3500;
+    const startedAt = Date.now();
+    const pending = new Map();
+    const ui = {
+      connection: document.getElementById('connection'),
+      current: document.getElementById('current'),
+      freshness: document.getElementById('freshness'),
+      readings: document.getElementById('readings'),
+      updated: document.getElementById('updated'),
+      voltage: document.getElementById('voltage'),
+    };
+
+    let requestId = 0;
+    let controllerState = 'Unknown';
+    let measurement = null;
+    let lastMeasurementAt = 0;
+    let apiError = '';
+
+    function call(method, params = {}) {
+      return new Promise((resolve, reject) => {
+        const id = String(++requestId);
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error('Keine Antwort von FigUI.'));
+        }, 5000);
+
+        pending.set(id, { resolve, reject, timer });
+        window.parent.postMessage({ type: 'fluid-request', id, method, params }, '*');
+      });
+    }
+
+    function formatValue(value) {
+      return value.toLocaleString('de-DE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function render() {
+      const connected = controllerState !== 'Unknown';
+      const now = Date.now();
+      const age = now - (lastMeasurementAt || startedAt);
+      const fresh = measurement !== null && age <= STALE_AFTER_MS;
+
+      ui.connection.textContent = apiError
+        ? 'FigUI-Fehler'
+        : connected ? `Verbunden · ${controllerState}` : 'Controller nicht verbunden';
+      ui.connection.dataset.connected = String(connected && !apiError);
+
+      if (measurement) {
+        ui.current.textContent = formatValue(measurement.current);
+        ui.voltage.textContent = formatValue(measurement.voltage);
+        ui.updated.textContent = `Aktualisiert ${new Date(lastMeasurementAt).toLocaleTimeString('de-DE')}`;
+      } else {
+        ui.current.textContent = '—';
+        ui.voltage.textContent = '—';
+        ui.updated.textContent = '';
+      }
+
+      ui.readings.classList.toggle('stale', !fresh);
+      if (apiError) {
+        ui.freshness.textContent = apiError;
+      } else if (!connected) {
+        ui.freshness.textContent = 'Warte auf eine FigUI-Verbindung.';
+      } else if (!measurement) {
+        ui.freshness.textContent = age > STALE_AFTER_MS
+          ? 'Keine INA226-Messdaten empfangen.'
+          : 'Warte auf INA226-Messwerte …';
+      } else if (!fresh) {
+        ui.freshness.textContent = 'Messwert veraltet – keine neue INA226-Meldung.';
+      } else {
+        ui.freshness.textContent = 'Messwerte aktuell';
+      }
+    }
+
+    function handleLine(data) {
+      const line = String(data ?? '').trim();
+      const match = line.match(/\[MSG:HotWire:\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*A\s*\|\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*V\]/i);
+      if (!match) return;
+
+      const current = Number(match[1].replace(',', '.'));
+      const voltage = Number(match[2].replace(',', '.'));
+      if (!Number.isFinite(current) || !Number.isFinite(voltage)) return;
+
+      measurement = { current, voltage };
+      lastMeasurementAt = Date.now();
+      render();
+    }
+
+    window.addEventListener('message', event => {
+      if (event.source !== window.parent) return;
+      const message = event.data;
+
+      if (message?.type === 'fluid-response') {
+        const request = pending.get(message.id);
+        if (!request) return;
+        pending.delete(message.id);
+        clearTimeout(request.timer);
+        message.error ? request.reject(new Error(message.error)) : request.resolve(message.result);
+      } else if (message?.type === 'fluid-event' && message.event === 'line') {
+        handleLine(message.data);
+      } else if (message?.type === 'fluid-event' && message.event === 'status') {
+        controllerState = String(message.data?.state ?? 'Unknown');
+        render();
+      }
+    });
+
+    async function initialize() {
+      try {
+        await Promise.all([
+          call('subscribe', { event: 'line' }),
+          call('subscribe', { event: 'status' }),
+        ]);
+        const status = await call('getStatus');
+        controllerState = String(status?.state ?? 'Unknown');
+      } catch (error) {
+        apiError = error.message || 'FigUI-Verbindung fehlgeschlagen.';
+      }
+      render();
+    }
+
+    setInterval(render, 500);
+    initialize();
+  </script>
+</body>
+</html>
