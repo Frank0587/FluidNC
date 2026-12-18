@@ -5,11 +5,11 @@ Schreibgeschütztes FigUI-Plugin zur Anzeige von Strom und Busspannung des Fluid
 ## Voraussetzungen
 
 - FigUI mit Plugin-Unterstützung.
-- FluidNC mit konfiguriertem Abschnitt `ina226:` und I²C-Bus `i2c0:`.
-- Der INA226 wird erkannt und sendet regelmäßig eine `HotWire`-Meldung in diesem Format:
+- FluidNC mit konfiguriertem Abschnitt `ina226:`, I²C-Bus `i2c0:` und dem lesenden Befehl `$INA226`.
+- Der INA226 wird erkannt und liefert auf `$INA226` eine Antwort in diesem Format:
   `[MSG:HotWire: 1.23 A | 24.56 V]`
 
-Das Plugin abonniert FigUIs WebSocket-Ereignis `line` und sendet keine Befehle an die Maschine. Wenn 3,5 Sekunden lang keine neue INA226-Meldung ankommt, markiert es die Messwerte als veraltet.
+Das Plugin fragt `$INA226` einmal pro Sekunde über FigUIs HTTP-Abfrage-API ab. Der Befehl liest nur die aktuellen Messwerte und gibt sie nur an den anfragenden Client zurück; er steuert die Maschine nicht. Wenn 3,5 Sekunden lang keine aktuelle Antwort ankommt, markiert das Plugin die Messwerte als veraltet.
 
 ## Installation
 

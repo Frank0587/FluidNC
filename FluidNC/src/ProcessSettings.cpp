@@ -35,6 +35,7 @@
 #    include "HeapDiff.h"
 #endif
 
+#include <cstdio>
 #include <cstdlib>  // std::abs
 #include <cstring>
 #include <string_view>
@@ -1067,6 +1068,22 @@ static Error list_parameters(const char* value, AuthenticationLevel auth_level, 
     return Error::Ok;
 }
 
+#if MAX_N_I2C
+static Error report_ina226(const char*, AuthenticationLevel, Channel& out) {
+    float current = 0.0f;
+    float bus_voltage = 0.0f;
+    if (!config || !config->_ina226 || !config->_ina226->read_measurement(current, bus_voltage)) {
+        log_string(out, "INA226: unavailable");
+        return Error::Ok;
+    }
+
+    char response[96];
+    std::snprintf(response, sizeof(response), "[MSG:HotWire: %.2f A | %.2f V]", current, bus_voltage);
+    log_string(out, response);
+    return Error::Ok;
+}
+#endif
+
 // Commands use the same syntax as Settings, but instead of setting or
 // displaying a persistent value, a command causes some action to occur.
 // That action could be anything, from displaying a run-time parameter
@@ -1084,6 +1101,9 @@ void make_user_commands() {
     new ReportCommand("CD", "Config/Dump", dump_config, anyState);
     new ReportCommand("", "Help", show_help, anyState);
     new ReportCommand("T", "State", showState, anyState);
+#if MAX_N_I2C
+    new UserCommand("INA226", "INA226/Read", report_ina226, anyState, WG, true, false);
+#endif
 
     new ReportCommand("$", "GrblSettings/List", report_normal_settings, anyState);
     new ReportCommand("L", "GrblNames/List", list_grbl_names, anyState);

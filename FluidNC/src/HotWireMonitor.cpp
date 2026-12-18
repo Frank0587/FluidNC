@@ -3,8 +3,6 @@
 #include "Assertion.h"
 #include "Report.h"
 
-#include <cstdio>
-
 namespace FluidNC {
     namespace {
         constexpr uint8_t  INA226_ADDRESS        = 0x40;
@@ -13,7 +11,6 @@ namespace FluidNC {
         constexpr uint8_t  INA226_REG_CURRENT    = 0x04;
         constexpr uint8_t  INA226_REG_CALIBRATION = 0x05;
         constexpr uint16_t INA226_CONFIG_VALUE   = 0x45BF;  // 16 samples, 4.156-ms bus and 8.244-ms shunt conversions (~198 ms)
-        constexpr uint32_t INA226_POLL_INTERVAL_MS = 1000;
 
         uint16_t calculate_calibration(float shunt_ohms, float max_current_amps, float& current_lsb) {
             current_lsb = max_current_amps / 32768.0f;
@@ -70,7 +67,6 @@ namespace FluidNC {
     void HotWireMonitor::init(Machine::I2CBus* bus) {
         _bus = bus;
         _active = false;
-        _last_poll_ms = millis();
 
         if (!_bus) {
             log_warn("HotWireMonitor: I2C0 is not configured");
@@ -100,30 +96,20 @@ namespace FluidNC {
         }
     }
 
-    void HotWireMonitor::poll() {
+    bool HotWireMonitor::read_measurement(float& current, float& bus_voltage) {
         if (!_bus || !_active) {
-            return;
+            return false;
         }
-
-        uint32_t now = millis();
-        if (now - _last_poll_ms < INA226_POLL_INTERVAL_MS) {
-            return;
-        }
-        _last_poll_ms = now;
 
         uint16_t bus_raw = 0;
         uint16_t current_raw = 0;
         if (!read_register(INA226_REG_BUS_VOLTAGE, bus_raw) || !read_register(INA226_REG_CURRENT, current_raw)) {
-            log_warn("HotWireMonitor: INA226 read failed");
-            return;
+            return false;
         }
 
-        float bus_voltage = bus_raw * 0.00125f;
+        bus_voltage = bus_raw * 0.00125f;
         int16_t signed_current = static_cast<int16_t>(current_raw);
-        float current = signed_current * _current_lsb;
-
-        char message[96];
-        snprintf(message, sizeof(message), "[MSG:HotWire: %.2f A | %.2f V]\r\n", current, bus_voltage);
-        log_info(message);
+        current = signed_current * _current_lsb;
+        return true;
     }
 }
