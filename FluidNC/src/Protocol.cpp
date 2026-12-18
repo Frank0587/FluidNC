@@ -655,6 +655,9 @@ void protocol_auto_cycle_start() {
 // NOTE: The sys_rt_exec_state.bit variable flags are set by any process, step or serial interrupts, pinouts,
 // limit switches, or the main program.
 void protocol_execute_realtime() {
+    if (spindle) {
+        spindle->poll();
+    }
     protocol_exec_rt_system();
     if (sys.suspend().value) {
         protocol_exec_rt_suspend();
