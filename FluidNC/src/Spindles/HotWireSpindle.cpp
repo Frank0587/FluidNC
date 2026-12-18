@@ -13,6 +13,7 @@
 namespace Spindles {
     namespace {
         constexpr uint32_t CURRENT_CONTROL_PERIOD_MS = 100;
+        constexpr float DEFAULT_POWER_VOLTAGE = 24.0f;
     }
 
     void HotWire::init() {
@@ -28,7 +29,11 @@ namespace Spindles {
         _monitor = nullptr;
 #endif
         if (_monitor) {
-            _max_current_ma = _monitor->max_current_amps() * 1000.0f;
+            if(_control_mode == control_VoltageSet) {
+                _max_current_ma = DEFAULT_POWER_VOLTAGE * 1000.0f;
+            }else {
+                _max_current_ma = _monitor->max_current_amps() * 1000.0f;
+            }
             if (_speeds.empty()) {
                 linearSpeeds(static_cast<SpindleSpeed>(_max_current_ma), 100.0f);
             }
@@ -101,37 +106,49 @@ namespace Spindles {
         }
         _last_update_ms = now;
 
-        float average_current = 0.0f;
-        float bus_voltage = 0.0f;
-        if (!_monitor->read_measurement(average_current, bus_voltage)) {
-            if (!_sensor_fault) {
-                log_warn(name() << " INA226 read failed; heating disabled");
+        float output_percent = 0.0f;
+        float target = _target_current_ma.load(std::memory_order_relaxed) / 1000.0f; // target current in amps (or Volts if control mode is voltage set)
+
+        if(_control_mode == control_VoltageSet) {
+            output_percent = std::clamp(target / DEFAULT_POWER_VOLTAGE * 100.0f, 0.0f, 100.0f);
+
+        } else {
+            float average_current = 0.0f;
+            float bus_voltage = 0.0f;
+            if (!_monitor->read_measurement(average_current, bus_voltage)) {
+                if (!_sensor_fault) {
+                    log_warn(name() << " INA226 read failed; heating disabled");
+                }
+                _sensor_fault = true;
+                _enabled = false;
+                _integral = 0.0f;
+                set_output(0);
+                set_enable(false);
+                return;
             }
-            _sensor_fault = true;
-            _enabled = false;
-            _integral = 0.0f;
-            set_output(0);
-            set_enable(false);
-            return;
+            float pwm_fraction = spindle ? spindle->get_current_pwm_fraction() : 0.0f;
+            float effective_current = pwm_fraction > 0.0f ? average_current / std::sqrt(pwm_fraction) : 0.0f;
+            float error = target - effective_current;
+
+            if(_control_mode == control_Iavg) {
+                error = target - average_current;
+            }
+
+            float dt = elapsed_ms / 1000.0f;
+            float proportional = _current_kp * error;
+            float candidate_integral = _integral + _current_ki * error * dt;
+            float unconstrained = proportional + candidate_integral;
+            float max_output_percent = bus_voltage > 0.0f
+                                        ? std::min(100.0f, _max_output_voltage / bus_voltage * 100.0f)
+                                        : 0.0f;
+
+            if (!((unconstrained > max_output_percent && error > 0.0f) || (unconstrained < 0.0f && error < 0.0f))) {
+                _integral = candidate_integral;
+            }
+
+            output_percent = std::clamp(proportional + _integral, 0.0f, max_output_percent);
         }
-        float pwm_fraction = spindle ? spindle->get_current_pwm_fraction() : 0.0f;
-        float effective_current = pwm_fraction > 0.0f ? average_current / std::sqrt(pwm_fraction) : 0.0f;
 
-        float target_current = _target_current_ma.load(std::memory_order_relaxed) / 1000.0f;
-        float error = target_current - effective_current;
-        float dt = elapsed_ms / 1000.0f;
-        float proportional = _current_kp * error;
-        float candidate_integral = _integral + _current_ki * error * dt;
-        float unconstrained = proportional + candidate_integral;
-        float max_output_percent = bus_voltage > 0.0f
-                                       ? std::min(100.0f, _max_output_voltage / bus_voltage * 100.0f)
-                                       : 0.0f;
-
-        if (!((unconstrained > max_output_percent && error > 0.0f) || (unconstrained < 0.0f && error < 0.0f))) {
-            _integral = candidate_integral;
-        }
-
-        float output_percent = std::clamp(proportional + _integral, 0.0f, max_output_percent);
         uint32_t duty = static_cast<uint32_t>(output_percent * _output_pin.maxDuty() / 100.0f + 0.5f);
         set_output(duty);
     }
