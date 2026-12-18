@@ -65,6 +65,7 @@ namespace Machine {
 #endif
 #if MAX_N_I2C
         handler.sections("i2c", 0, MAX_N_I2C, false, _i2c);
+        handler.section("ina226", _ina226);
 #endif
 #if MAX_N_SPI
         // We currently support only one SPI bus
@@ -364,6 +365,9 @@ namespace Machine {
         delete _axes;
 #if MAX_N_I2SO
         delete _i2so;
+#endif
+#if MAX_N_I2C
+        delete _ina226;
 #endif
         delete _coolant;
         delete _probe;

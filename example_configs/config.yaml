@@ -159,6 +159,11 @@ i2c0:
   scl_pin: gpio.14
   frequency: 100000
 
+ina226:
+  # Anpassung an meine Hardware (Shunt = 2x5 Flachbandkabel)
+  shunt_ohms: 0.01244
+  max_current_amps: 6.0
+
 sdcard:
   cs_pin: gpio.5
   card_detect_pin: NO_PIN

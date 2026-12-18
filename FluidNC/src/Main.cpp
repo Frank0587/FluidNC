@@ -20,8 +20,6 @@
 #    include "StartupLog.h"
 #    include "Module.h"
 #    include "FluidPath.h"
-#    include "HotWireMonitor.h"
-
 #    include "Driver/localfs.h"
 
 #    include "ToolChangers/atc.h"
@@ -108,7 +106,9 @@ void setup() {
                 config->_i2c[i]->init();
             }
         }
-        FluidNC::HotWireMonitor::init(config->_i2c[0]);
+        if (config->_ina226) {
+            config->_ina226->init(config->_i2c[0]);
+        }
 #    endif
 
 #    if SUPPORT_PIN_EXTENDERS
@@ -185,9 +185,6 @@ void setup() {
 
 void loop() {
     vTaskPrioritySet(NULL, 2);
-#    if MAX_N_I2C
-    FluidNC::HotWireMonitor::poll();
-#    endif
     static size_t tries = 0;
     try {
         // Start the main loop. Processes program inputs and executes them.
