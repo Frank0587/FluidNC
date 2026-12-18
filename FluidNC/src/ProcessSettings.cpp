@@ -1102,7 +1102,7 @@ void make_user_commands() {
     new ReportCommand("", "Help", show_help, anyState);
     new ReportCommand("T", "State", showState, anyState);
 #if MAX_N_I2C
-    new UserCommand("INA226", "INA226/Read", report_ina226, anyState, WG, true, false);
+    new ReportCommand("INA226", "INA226/Read", report_ina226, anyState);
 #endif
 
     new ReportCommand("$", "GrblSettings/List", report_normal_settings, anyState);

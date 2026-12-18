@@ -9,7 +9,7 @@ Schreibgeschütztes FigUI-Plugin zur Anzeige von Strom und Busspannung des Fluid
 - Der INA226 wird erkannt und liefert auf `$INA226` eine Antwort in diesem Format:
   `[MSG:HotWire: 1.23 A | 24.56 V]`
 
-Das Plugin fragt `$INA226` einmal pro Sekunde über FigUIs HTTP-Abfrage-API ab. Der Befehl liest nur die aktuellen Messwerte und gibt sie nur an den anfragenden Client zurück; er steuert die Maschine nicht. Wenn 3,5 Sekunden lang keine aktuelle Antwort ankommt, markiert das Plugin die Messwerte als veraltet.
+Das Plugin fragt `$INA226` einmal pro Sekunde über FigUIs HTTP-Abfrage-API ab. Der Befehl liest nur die aktuellen Messwerte und gibt sie nur an den anfragenden Client zurück; er steuert die Maschine nicht und funktioniert auch während der Ausführung eines G-Code-Programms. Wenn 3,5 Sekunden lang keine aktuelle Antwort ankommt, markiert das Plugin die Messwerte als veraltet.
 
 ## Installation
 

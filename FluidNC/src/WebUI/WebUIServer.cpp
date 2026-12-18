@@ -863,6 +863,9 @@ namespace WebUI {
         if (cmd.startsWith("[ESP800]"))
             return true;
 
+        if (cmd == "$INA226")
+            return true;
+
         return false;
     }
     void WebUI_Server::_handle_web_command(AsyncWebServerRequest* request, bool silent) {
@@ -884,7 +887,10 @@ namespace WebUI {
             return;
         }
         if (request->hasParam("plain")) {
-            synchronousCommand(request, request->getParam("plain")->value().c_str(), silent, auth_level);
+            String cmd      = request->getParam("plain")->value();
+            String cmdUpper = cmd;
+            cmdUpper.toUpperCase();
+            synchronousCommand(request, cmd.c_str(), silent, auth_level, isAllowedInMotion(cmdUpper));
             return;
         }
         request->send(500, "text/plain", "Invalid command");
